@@ -25,14 +25,21 @@
 			<span class="brand-mark" aria-hidden="true">J</span>
 			<span>Julian<span class="brand-dot">.</span> <span class="brand-sub">Videos</span></span>
 		</a>
+		<nav class="site-nav" aria-label="Page sections">
+			<a href="#library">Library</a>
+			<a class="nav-cta" href="#request">Request</a>
+		</nav>
 	</header>
 
 	<main id="main">
 
-		<!-- Request form -->
-		<section class="request-section" aria-labelledby="request-label">
-			<h1 class="page-title">Videos &amp; reviews</h1>
-			<p class="page-lede">Got something you want me to review or break down? Drop the idea below.</p>
+		<!-- Intro + request form -->
+		<section class="intro" id="request" aria-labelledby="page-title">
+			<div class="intro-glow" aria-hidden="true"></div>
+			<p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> Subscriber library</p>
+			<h1 class="page-title" id="page-title">Videos &amp; <span class="gradient-text">reviews.</span></h1>
+			<p class="page-lede">Extra cuts, deep dives and reviews that go beyond the channel. Got something you want me to
+				cover next? Drop the idea below.</p>
 
 			<form class="request-card" id="request-form" novalidate>
 				<div class="request-row">
@@ -55,11 +62,16 @@
 			</form>
 		</section>
 
-		<!-- Videos -->
-		<section class="videos-section" aria-labelledby="videos-title">
-			<h2 id="videos-title" class="section-title">Latest videos</h2>
-			<div class="video-grid" id="video-grid"></div>
-			<p class="empty-state" id="empty-state" hidden>New videos are on the way. In the meantime, tell me what you want to see.</p>
+		<!-- Video library: each entry in videos.json becomes one section -->
+		<section class="library" id="library" aria-labelledby="library-title">
+			<div class="library-head">
+				<h2 id="library-title" class="section-title">The library</h2>
+				<p class="library-count" id="library-count"></p>
+			</div>
+			<nav class="episode-index" id="episode-index" aria-label="Jump to a video" hidden></nav>
+			<div class="episodes" id="episodes"></div>
+			<p class="empty-state" id="empty-state" hidden>New videos are on the way. In the meantime, tell me what you
+				want to see.</p>
 		</section>
 
 	</main>

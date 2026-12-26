@@ -8,14 +8,20 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    // Only /api/* reaches the Worker script; everything else is served as a static file.
-    "run_worker_first": ["/api/*"]
+    // Only /api/* and /media/* reach the Worker script; everything else is served as a static file.
+    "run_worker_first": ["/api/*", "/media/*"]
   },
   // No database_id: Wrangler creates the D1 database on first deploy (automatic provisioning).
   // If that fails, create a D1 database named "videos-requests" in the dashboard and add
   // "database_name" and "database_id" here.
   "d1_databases": [
     { "binding": "DB" }
+  ],
+  // Private bucket for video files, served at /media/<file name> (see src/worker.js).
+  // No bucket_name: Wrangler creates the bucket on first deploy (automatic provisioning).
+  // The bucket's name is shown under the Worker's Settings > Bindings > MEDIA.
+  "r2_buckets": [
+    { "binding": "MEDIA" }
   ],
   "observability": { "enabled": true }
 }
