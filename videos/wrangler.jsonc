@@ -1,0 +1,21 @@
+{
+  // videos.jbayram.com: static page in ./public plus a small API for video requests.
+  // Deployed by its own Worker connected to this repo with root directory /videos.
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "videos",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-10-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    // Only /api/* reaches the Worker script; everything else is served as a static file.
+    "run_worker_first": ["/api/*"]
+  },
+  // No database_id: Wrangler creates the D1 database on first deploy (automatic provisioning).
+  // If that fails, create a D1 database named "videos-requests" in the dashboard and add
+  // "database_name" and "database_id" here.
+  "d1_databases": [
+    { "binding": "DB" }
+  ],
+  "observability": { "enabled": true }
+}
