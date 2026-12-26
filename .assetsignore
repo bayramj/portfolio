@@ -2,6 +2,8 @@
 .git
 .github
 node_modules
+.wrangler
+.gitignore
 wrangler.jsonc
 .assetsignore
 README.md
@@ -12,3 +14,6 @@ images
 README.txt
 LICENSE.txt
 about.txt
+
+# Separate site (videos.jbayram.com), deployed by its own Worker
+videos
