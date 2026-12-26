@@ -126,22 +126,6 @@ const buildEpisode = (video, number, id) => {
     section.append(body);
   }
 
-  // Shareable link straight to this section
-  const share = el('a', { class: 'episode-link', href: `#${id}` }, 'Link to this video');
-  share.addEventListener('click', async (event) => {
-    const url = `${location.origin}${location.pathname}#${id}`;
-    if (!navigator.clipboard) return;
-    event.preventDefault();
-    history.replaceState(null, '', `#${id}`);
-    try {
-      await navigator.clipboard.writeText(url);
-      share.textContent = 'Link copied';
-      setTimeout(() => { share.textContent = 'Link to this video'; }, 1800);
-    } catch {
-      location.hash = id;
-    }
-  });
-  section.append(share);
   return section;
 };
 
