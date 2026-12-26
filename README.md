@@ -39,26 +39,54 @@ The `videos/` folder is a separate site, deployed by its own Cloudflare Worker (
 | Path | Purpose |
 | --- | --- |
 | `videos/public/` | Static page: `index.html`, `styles.css`, `app.js`, fonts, icons |
-| `videos/public/videos.json` | The list of videos shown on the page |
-| `videos/src/worker.js` | `POST /api/requests`: validates and stores video requests in D1 |
-| `videos/wrangler.jsonc` | Worker config: static assets, D1 binding `DB` |
+| `videos/public/videos.json` | The video list: one entry per section on the page |
+| `videos/src/worker.js` | `POST /api/requests` (stores requests in D1) and `/media/*` (streams files from R2) |
+| `videos/wrangler.jsonc` | Worker config: static assets, D1 binding `DB`, R2 binding `MEDIA` |
 
-**Adding a video.** Video files are too large for Git (GitHub rejects files over 100 MB, and Workers static assets cap files at 25 MiB). Upload them to a Cloudflare R2 bucket with public access on a subdomain (e.g. `media.jbayram.com`), then add an entry to `videos/public/videos.json`:
+### Adding a video
+
+1. **Upload the file** to the Worker's private R2 bucket. Find its name under Workers & Pages → `videos` → Settings → Bindings → `MEDIA`, then open it under R2 Object Storage → Upload. Use simple file names without spaces, e.g. `doomsday-review.mp4`. If the dashboard refuses a very large file, upload with [rclone](https://developers.cloudflare.com/r2/examples/rclone/) instead. Keep the bucket private (no public access or custom domain): the Worker serves the files, so a login in front of the site also covers the videos.
+2. **Add an entry** at the top of `videos/public/videos.json` (newest first). File names in the bucket are referenced as `/media/<file name>`:
 
 ```json
 [
   {
     "title": "Avengers: Doomsday review",
-    "description": "Spoiler-free first impressions.",
+    "subtitle": "Spoiler-free first impressions, plus what it sets up next.",
     "date": "Jan 2027",
-    "src": "https://media.jbayram.com/doomsday-review.mp4",
-    "poster": "https://media.jbayram.com/doomsday-review.jpg",
-    "captions": "https://media.jbayram.com/doomsday-review.vtt"
+    "duration": "18 min",
+    "tags": ["Review", "Marvel"],
+    "src": "/media/doomsday-review.mp4",
+    "poster": "/media/doomsday-review.jpg",
+    "captions": "/media/doomsday-review.vtt",
+    "notes": [
+      "First paragraph shown under the video.",
+      "Second paragraph."
+    ]
+  },
+  {
+    "title": "The previous video",
+    "src": "/media/previous.mp4"
   }
 ]
 ```
 
-Only `title` and `src` are required. Newest first is up to you; entries show in file order.
+3. **Merge to `master`.** The `videos` Worker redeploys in a minute or two.
+
+| Field | Required | What it does |
+| --- | --- | --- |
+| `title` | yes | Section heading; also used for the section's link (`#avengers-doomsday-review`) |
+| `subtitle` | no | Subheading under the title |
+| `src` | no | The video. Leave it out to show a "Coming soon" card |
+| `poster` | no | Image shown before the video plays (and behind "Coming soon") |
+| `date`, `duration` | no | Shown above the title, e.g. `"Jan 2027"`, `"18 min"` |
+| `tags` | no | Small labels under the subheading |
+| `notes` | no | Paragraph(s) under the video: a string or a list of strings |
+| `captions` | no | A `.vtt` subtitle file |
+| `id` | no | Custom link name for the section, instead of one made from the title |
+| `hidden` | no | `true` keeps the entry in the file but off the page |
+
+Sections are numbered automatically, counting up from the oldest (bottom) entry. A divider separates each section, and a row of jump links appears once there are two or more videos. If the page says the list could not be loaded, `videos.json` has a syntax error, usually a missing comma between entries or a trailing comma after the last one.
 
 **Reading requests.** Cloudflare dashboard → Storage & databases → D1 → the `videos` database → Console:
 
@@ -74,3 +102,5 @@ SELECT id, created_at, idea FROM requests ORDER BY id DESC;
 cd videos
 npx wrangler dev        # http://localhost:8787, with a local D1 database
 ```
+
+**Subscriber-only access (optional).** The site is public to anyone with the link. To limit it to specific people, use Cloudflare Access (Zero Trust): add a self-hosted application for `videos.jbayram.com` with a policy that allows a list of email addresses. Visitors then sign in with a one-time code sent to their email. Because videos are streamed through the Worker from a private bucket, the login covers the video files too.

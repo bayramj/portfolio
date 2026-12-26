@@ -1,5 +1,5 @@
-// API for videos.jbayram.com. Static files are served from ./public by Workers Static Assets;
-// only /api/* requests reach this script (see run_worker_first in wrangler.jsonc).
+// API and media for videos.jbayram.com. Static files are served from ./public by Workers Static Assets;
+// only /api/* and /media/* requests reach this script (see run_worker_first in wrangler.jsonc).
 
 const MAX_IDEA = 500;
 const MAX_NAME = 60;
@@ -78,6 +78,46 @@ async function createRequest(request, env) {
   return json({ ok: true }, 201);
 }
 
+// Stream a file from the private R2 bucket. Supports range requests so the player can seek,
+// and conditional requests so browsers can reuse what they already downloaded.
+async function serveMedia(request, env, key) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response('Method not allowed', { status: 405 });
+  }
+  if (!key || key.includes('..')) return new Response('Not found', { status: 404 });
+
+  const object = await env.MEDIA.get(key, { range: request.headers, onlyIf: request.headers });
+  if (object === null) return new Response('Not found', { status: 404 });
+
+  const headers = new Headers();
+  object.writeHttpMetadata(headers);
+  headers.set('ETag', object.httpEtag);
+  headers.set('Accept-Ranges', 'bytes');
+  // Private: these files may sit behind a login, so shared caches must not store them.
+  headers.set('Cache-Control', 'private, max-age=3600');
+  headers.set('X-Robots-Tag', 'noindex');
+  if (!headers.has('Content-Type')) headers.set('Content-Type', guessType(key));
+
+  // onlyIf matched the browser's cached copy: nothing to send.
+  if (!('body' in object)) return new Response(null, { status: 304, headers });
+
+  let status = 200;
+  let length = object.size;
+  if (object.range && request.headers.has('Range')) {
+    const { offset: start, length: size, suffix } = object.range;
+    const offset = suffix != null ? object.size - suffix : start ?? 0;
+    length = suffix != null ? suffix : size ?? object.size - offset;
+    headers.set('Content-Range', `bytes ${offset}-${offset + length - 1}/${object.size}`);
+    status = 206;
+  }
+  headers.set('Content-Length', String(length));
+
+  return new Response(request.method === 'HEAD' ? null : object.body, { status, headers });
+}
+
+const TYPES = { mp4: 'video/mp4', m4v: 'video/mp4', webm: 'video/webm', mov: 'video/quicktime', vtt: 'text/vtt', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp' };
+const guessType = (key) => TYPES[key.split('.').pop().toLowerCase()] || 'application/octet-stream';
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -95,6 +135,15 @@ export default {
     }
 
     if (url.pathname.startsWith('/api/')) return json({ ok: false, error: 'Not found.' }, 404);
+
+    if (url.pathname.startsWith('/media/')) {
+      try {
+        return await serveMedia(request, env, decodeURIComponent(url.pathname.slice('/media/'.length)));
+      } catch (err) {
+        console.error('media failed', err);
+        return new Response('Something went wrong', { status: 500 });
+      }
+    }
     return env.ASSETS.fetch(request);
   },
 };
